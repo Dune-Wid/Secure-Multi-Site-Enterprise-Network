@@ -1,38 +1,70 @@
-# Secure Multi-Site Enterprise Architecture & SDN Deployment
+# Secure Multi-Site Enterprise Network & SDN Deployment
 
-## Objective
-This project demonstrates the end-to-end design, configuration, and securing of a multi-site enterprise network. As an undergraduate specializing in Computer Networking at SLIIT CITY UNI, my goal was to bridge the gap between academic theory and real-world NetDevOps by engineering an architecture that features dynamic routing, an IPsec VPN, Zero-Trust network segmentation, and centralized SDN management.
+## 1. Project Objective
+This repository documents the end-to-end design, configuration, and security validation of a comprehensive, multi-site enterprise network. As an undergraduate specializing in Computer Networking, my goal was to bridge the gap between academic theory and real-world NetDevOps by engineering a secure, automated architecture featuring advanced routing, an IPsec VPN, and Zero-Trust segmentation.
 
-## Network Topology
-![Network Topology](img/topology.png)
+---
 
-## Architecture Overview
-The infrastructure is divided into three distinct zones, connected over a simulated ISP WAN:
-* **Corporate Headquarters (AS 65001):** A hierarchical LAN utilizing 802.1Q VLANs, Inter-VLAN routing via a Multilayer Core switch, and centralized DHCP.
-* **Remote Branch (AS 65002):** A remote office securely tunneled back to HQ.
-* **Demilitarized Zone (DMZ):** A public-facing subnet hosting internal web services.
+## 2. Master Architecture (Network Topology)
+This hierarchical design connects a Corporate Headquarters, a Remote Branch, and a secure DMZ over a simulated ISP WAN.
 
-## Core Technologies Deployed
+![Master Network Topology](img/topology.png)
 
-### 1. Enterprise Routing (OSPF & eBGP)
-Configured **eBGP** peering between the enterprise edge routers and the ISP for internet connectivity, while deploying **OSPF** single-area routing for internal LAN/WAN subnet advertisement.
-![Routing Table](img/ip_routes.png)
+### Key Architectural Zones:
+* **Corporate Headquarters (AS 65001):** FeaturesHierarchical switching, VLAN segmentation, Inter-VLAN routing via a Multilayer Core, and centralized DHCP.
+* **Remote Branch (AS 65002):** A remote office connected back to HQ via a secure tunnel.
+* **Demilitarized Zone (DMZ):** An isolated perimeter zone hosting public-facing web services.
 
-### 2. Site-to-Site IPsec VPN & NAT
-Engineered a military-grade **IPsec VPN** tunnel to encrypt branch-to-HQ communications over the public WAN. Implemented NAT Overload (PAT) with strict extended ACL exemptions to prevent VPN traffic drops.
-![DMZ Access via VPN](img/dmz.png)
+---
 
-### 3. Zero-Trust Internal Security
-Deployed stateless firewalling via Extended Access Control Lists (ACLs) on the Core switch to isolate the Human Resources VLAN from the IT and Branch networks.
-![Zero Trust Firewall](img/zero_trust.png)
+## 3. Core Technologies Deployed
 
-### 4. Software-Defined Networking (SDN)
-Provisioned a Cisco SDN Network Controller to perform automated device discovery and configuration management via SSH.
-![SDN Dashboard](img/dashboard.png)
+### Pillar 1: Secure Enterprise Routing
+I implemented a robust multi-protocol routing architecture to handle both internal traffic and internet peering.
 
-## Validation Matrix
-The network successfully passes the following user acceptance tests:
-- [x] Internal PCs can successfully ping external ISP addresses (NAT functionality verified).
-- [x] Remote Branch PCs can securely access HQ management subnets via the IPsec tunnel.
-- [x] External/Remote traffic can successfully load the web application hosted in the isolated DMZ.
-- [x] Security ACLs successfully block unauthorized ICMP/TCP traffic attempting to enter the HR department from the IT and Branch subnets.
+![IP Routing Table](img/ip_routes.png)
+
+* **Internal Routing (OSPF):** Configured single-area OSPF across the enterprise LAN/WAN to dynamically advertise internal subnets.
+* **External Routing (eBGP):** Peer-to-Peer eBGP established between the enterprise Edge routers and the ISP, utilizing dynamic BGP-advertised default routes for internet egress.
+
+---
+
+### Pillar 2: Cross-Site VPN & Application Delivery
+The Remote Branch requires secure access to both internal HQ subnets and the DMZ application server without dropping internet connectivity.
+
+![Successful DMZ Web Server Access from Branch](img/dmz.png)
+
+* **IPsec Site-to-Site VPN:** Engineered a military-grade IPsec tunnel to encrypt all traffic between the Headquarters and the Branch.
+* **NAT with Exemption:** Configured Network Address Translation (NAT Overload) on the Edge routers with strict extended ACL exemptions to ensure VPN traffic is never dropped or translated incorrectly.
+
+---
+
+### Pillar 3: Zero-Trust Internal Security
+In a production environment, sensitive departments like Human Resources must be segmented from the rest of the network.
+
+![Firewall Blocking Access to HR](img/zero_trust.png)
+
+* **Stateless Firewalling:** Deployed surgical, extended ACLs on the Headquarters Core switch to enforce network segmentation.
+* **The Proof:** The image above shows a `tracert` being actively blocked by the `HR-SHIELD` ACL, proving unauthorized departments (IT and Branch) are locked out of the HR VLAN.
+
+---
+
+### Pillar 4: Software-Defined Networking (SDN)
+This project is future-proofed by utilizing centralized automation instead of traditional box-by-box management.
+
+![SDN Network Controller Dashboard](img/dashboard.png)
+
+* **Cisco Network Controller:** Provisioned an SDN controller to automate device discovery across the entire topology.
+* **Automation:** Integrated the switches and routers into the controller via SSH, enabling GUI-based network visibility and configuration management.
+
+---
+
+## 4. Final Validation Matrix
+The entire system has been verified through strict User Acceptance Testing (UAT):
+
+| Test Case | Objective | Verdict |
+| :--- | :--- | :--- |
+| **Outbound Internet** | PCs from all sites can ping ISP public IP (NAT verified). | **[PASS]** |
+| **Site-to-Site VPN** | PC-BRANCH can access PC-IT (Encrypted tunnel verified). | **[PASS]** |
+| **Application Access** | PC-BRANCH can load the DMZ Web Server via VPN (NAT exemption verified). | **[PASS]** |
+| **HR Segmentation** | PC-IT/PC-BRANCH are blocked from pinging PC-HR (Zero-Trust ACL verified). | **[PASS]** |
