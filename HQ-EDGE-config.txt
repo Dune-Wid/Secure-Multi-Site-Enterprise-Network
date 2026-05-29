@@ -1,0 +1,118 @@
+HQ-EDGE#show run
+Building configuration...
+
+Current configuration : 1744 bytes
+!
+version 15.4
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+no service password-encryption
+!
+hostname HQ-EDGE
+!
+!
+!
+enable secret 5 $1$mERr$5.a6P4JqbNiMX01usIfka/
+!
+!
+!
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username admin privilege 15 secret 5 $1$mERr$5.a6P4JqbNiMX01usIfka/
+!
+!
+crypto isakmp policy 10
+ encr aes
+ authentication pre-share
+ group 2
+!
+crypto isakmp key cisco123 address 198.51.100.2
+!
+!
+!
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+!
+crypto map VPN-MAP 10 ipsec-isakmp 
+ set peer 198.51.100.2
+ set transform-set VPN-SET 
+ match address 100
+!
+!
+!
+!
+!
+!
+ip domain-name enterprise.local
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0/0
+ ip address 10.0.0.1 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0/1
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ duplex auto
+ speed auto
+ crypto map VPN-MAP
+!
+interface GigabitEthernet0/0/2
+ ip address 172.16.0.1 255.255.255.0
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ log-adjacency-changes
+ network 10.0.0.0 0.0.0.3 area 0
+ default-information originate
+!
+router bgp 65001
+ bgp log-neighbor-changes
+ no synchronization
+ neighbor 203.0.113.1 remote-as 100
+!
+ip nat inside source list 110 interface GigabitEthernet0/0/1 overload
+ip classless
+!
+ip flow-export version 9
+!
+!
+access-list 100 permit ip 192.168.0.0 0.0.255.255 192.168.30.0 0.0.0.255
+access-list 100 permit ip 172.16.0.0 0.0.0.255 192.168.30.0 0.0.0.255
+access-list 110 deny ip 192.168.0.0 0.0.255.255 192.168.30.0 0.0.0.255
+access-list 110 permit ip 192.168.0.0 0.0.255.255 any
+!
+!
+!
+!
+!
+line con 0
+!
+line aux 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+!
+!
+!
+end
